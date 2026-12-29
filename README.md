@@ -52,7 +52,8 @@ route to the red X you place on the world map.
    else is needed.
 2. Set the game to borderless window and load your save.
 3. Open `nav_test.pyw`. Finding the game's map takes about 15 seconds.
-4. Place a red X on the world map. The route appears.
+4. On the first start, choose your language. You can change it later in the window.
+5. Place a red X on the world map. The route appears.
 
 Drag the minimap to move it, and scroll on the minimap to zoom.
 

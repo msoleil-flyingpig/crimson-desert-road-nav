@@ -1,5 +1,6 @@
 """Navigation window with the minimap overlay."""
 import ctypes
+import locale
 import math
 import os
 import sys
@@ -425,6 +426,41 @@ class Minimap(Overlay):
             caption(mid, 2 * mid + 11, Msg("Route {distance}", distance=f"{left:.0f}").render(tr) + (f"  ·  {arrival.render(tr)}" if arrival else ""), AQUA, 14)
 
 
+def system_language(codes, name=None):
+    """The offered language closest to the one Windows uses, else English."""
+    if name is None:
+        name = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "")
+    name = name.replace("_", "-")
+    same = [c for c in codes if c.split("-")[0] == name.split("-")[0]]
+    return name if name in codes else same[0] if same else "en"
+
+
+def ask_language(root):
+    """First start: choose a language before anything else. False if the window was closed."""
+    if cfg.data.get("language") in tr.tables:
+        return True
+    root.title("Crimson Desert Navigation")
+    root.resizable(False, False)
+    box, picked = tk.Frame(root, padx=24, pady=16), tk.StringVar(root)
+    box.pack()
+    tk.Label(box, text="Choose your language", font=("Segoe UI", 13)).grid(row=0, column=0, columnspan=3, pady=(0, 10))
+    likely = system_language(list(tr.names))
+    for i, (code, name) in enumerate(tr.names.items()):
+        button = tk.Button(box, text=name, width=20, pady=6, command=lambda c=code: picked.set(c))
+        button.grid(row=1 + i // 3, column=i % 3, padx=4, pady=4)
+        button.bind("<Return>", lambda _e, c=code: picked.set(c))
+        if code == likely:
+            button.configure(default="active", bg="#d6f3f0")
+            button.focus_set()
+    root.protocol("WM_DELETE_WINDOW", lambda: picked.set(""))
+    root.lift()
+    root.wait_variable(picked)
+    if picked.get():
+        tr.choose(picked.get())
+        box.destroy()
+    return bool(picked.get())
+
+
 class App:
     def __init__(self, root):
         self.root, self.nav, self.bad_pid = root, None, None
@@ -712,7 +748,11 @@ class App:
 if __name__ == "__main__":
     log("--- start ---")
     root = tk.Tk()
-    app = App(root)
-    if "--selftest" in sys.argv:
-        root.after(2500, app.on_close)
-    root.mainloop()
+    test = "--selftest" in sys.argv
+    if test or ask_language(root):
+        app = App(root)
+        if test:
+            root.after(2500, app.on_close)
+        root.mainloop()
+    else:
+        root.destroy()

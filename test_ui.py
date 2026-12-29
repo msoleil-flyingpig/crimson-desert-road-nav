@@ -31,6 +31,30 @@ for path in glob.glob("languages/*.json"):
     assert all(k.count("\n") == v.count("\n") and v.strip() for k, v in t.items()), path
 assert len(u.tr.tables) == 1 + len(glob.glob("languages/*.json"))
 print("PASS translations complete:", len(keys), "texts")
+codes = list(u.tr.names)
+for name, want in {"zh_CN": "zh-CN", "zh_TW": "zh-CN", "pt_PT": "pt-BR", "de_AT": "de", "ja_JP": "ja", "en_GB": "en", "it_IT": "en", "": "en"}.items():
+    assert u.system_language(codes, name) == want, name
+assert u.system_language(codes) in codes
+def first_start(act):
+    root = tk.Tk(); real, u.cfg, u.tr = (u.cfg, u.tr), Settings(logs.append, cfg + "1"), None
+    u.tr = i18n.Translator(logs.append, u.cfg); seen = []
+    def go():
+        box = root.winfo_children()[0]; seen.extend(w for w in box.winfo_children() if isinstance(w, tk.Button))
+        if act == "picture" and len(sys.argv) > 2:
+            from PIL import ImageGrab
+            root.attributes("-topmost", True); root.update(); time.sleep(.3)
+            ImageGrab.grab((root.winfo_rootx(), root.winfo_rooty(), root.winfo_rootx() + root.winfo_width(), root.winfo_rooty() + root.winfo_height())).save(sys.argv[2].replace(".png", "_first.png"))
+        if act == "close" or act == "picture": root.tk.call(root.protocol("WM_DELETE_WINDOW"))
+        else: [w for w in seen if w["text"] == act][0].invoke()
+    root.after(300, go); ok = u.ask_language(root); left = len(root.winfo_children()); code = u.tr.code
+    root.destroy(); u.cfg, u.tr = real
+    return ok, code, len(seen), left
+import time
+assert first_start("picture")[:3] == (False, "en", len(codes)) and not os.path.exists(cfg + "1")    # closed: nothing saved, asked again
+assert first_start("Deutsch") == (True, "de", len(codes), 0) and load(cfg + "1").code == "de"
+root = tk.Tk(); real = u.cfg, u.tr; u.cfg = Settings(logs.append, cfg + "1"); u.tr = i18n.Translator(logs.append, u.cfg)
+assert u.ask_language(root) and not root.winfo_children(); root.destroy(); u.cfg, u.tr = real       # second start: not asked
+print("PASS language choice on first start")
 u.n.find_pid = lambda: None               # never attach to a game that happens to run
 r = tk.Tk(); a = u.App(r); g = lambda k: a.vars[k].get()
 b = dict(pos=(101., 2., 203.), heading=None, facing=None, radius=None, marker=None, state="searching")
