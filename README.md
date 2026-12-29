@@ -1,0 +1,96 @@
+# Crimson Desert road navigation overlay
+
+A small minimap for single-player Crimson Desert that draws the real roads and a
+route to the red X you place on the world map.
+
+> Unofficial fan tool, not affiliated with or endorsed by Pearl Abyss.
+> **It works with game version 1.14.00 (exe 1.0.0.2079) only.** It checks the
+> version and refuses to connect to any other build.
+
+## What it does
+
+- Round minimap with the game's road network, your position and your red X
+- Compass marks and temperature gauge like on the game's own minimap (can be switched off).
+- Optional: ores and plants to gather, chosen by kind. The signs show where they grow, not whether they were just taken.
+  Some icons were matched by appearance and may be swapped: ruby and redstone; diamond, whitestone and silver; rubber and jijeongta.
+- Optional, off by default because they are spoilers: all treasure chests, and the Abyss gates, islands and ruins.
+  A small arrow means the place is much higher or lower. A chest that the game shows as opened when you pass it gets
+  the game's white open-chest icon and is remembered; until then every chest is drawn closed. The memory is one
+  for all saves (`opened_chests` in `settings.json`).
+  On the Abyss islands there are no roads, so the route is a straight line.
+- Length of the route along the roads, and the straight-line distance and direction to the marker.
+- Route along the roads, with the remaining distance. Solid line: road. Dashed
+  line: open ground, where you have to find your own way
+- The game's own icons for the red X, shops, workshops, camp fires, animals, villagers
+  and so on, up to about 100 units away, read from your installation while it runs
+- Enemies as red diamonds. A blue ring marks companions and a gold ring people with a
+  quest sign; both go by the name of the icon sheet and are not confirmed in play yet
+- Zoom from 30 units, like the game's own minimap, to 2000. It widens by itself when you
+  ride fast. Double-click the minimap to see the whole route
+- Rivers, lakes, the sea and mountain areas under the roads
+- Arrival time from your own travel speed, and the next junction: "Turn left in 120"
+- New route when you leave the old one or move the X
+- Turns together with the game's own minimap; the player arrow shows where your
+  character faces. "Same zoom" also copies its scale (very close, about 30 units)
+- Only visible while you are in the game: hidden when you switch away or minimize it
+- 9 languages: English, 简体中文, Español, Français, Deutsch, Português (Brasil),
+  Русский, 日本語, 한국어
+
+## Read this first
+
+- The tool only reads the memory of the running game. It opens the game without any
+  right to write to it, so it cannot change your game or your save.
+- Antivirus programs may complain, because the tool reads another program's memory.
+- For single-player use only.
+- No game files are changed, and none are included here. The road data, the
+  water and mountain layers, the places and all icons are read from your own installation;
+  they belong to Pearl Abyss.
+
+## How to use it
+
+1. Install [Python 3.12](https://www.python.org/downloads/) for Windows. Nothing
+   else is needed.
+2. Set the game to borderless window and load your save.
+3. Open `nav_test.pyw`. Finding the game's map takes about 15 seconds.
+4. Place a red X on the world map. The route appears.
+
+Drag the minimap to move it, and scroll on the minimap to zoom.
+
+## Limits
+
+- Routes are chosen by length. They do not avoid enemies, and they leave out roads
+  that the game marks as conditional.
+- Dashed parts only avoid steep height differences. Crossing water counts
+  as a long detour, so bridges are preferred. Walls are not known.
+- It follows your own red X, not quest or bounty icons.
+
+## Translations
+
+Each language is one file in `languages/`. The translations have not been checked by
+native speakers, so corrections are welcome. To add a language, copy a file, change
+`_name` and the texts on the right, and keep the `{placeholders}`.
+
+## Tests
+
+    python test_core.py "<game folder>\bin64\CrimsonDesert.exe"
+    python test_formats.py "<game folder>\0008\1.paz"
+    python test_ui.py
+
+`test_core.py` only reads the game's files and uses made-up memory. None of the tests touches a running game.
+
+## Credits
+
+- [CD TomTom Arrow](https://github.com/Korreca/cd-tomtom-arrow) by Korreca (GPL v3):
+  the idea of guiding to the marker and the way to find the position
+- [crimson-desert-navigation-mod](https://github.com/snyderb-de/crimson-desert-navigation-mod)
+  by snyderb-de: the layout of the road file and of the game's minimap object was
+  learned from this project. The facts are written down in [FORMAT.md](FORMAT.md);
+  `roadfile.py` and `gamemap.py` were written from that description alone
+- [CD Companion](https://github.com/andreikapica-dot/CD_Companion) by
+  andreikapica-dot: hints for the position addresses
+
+Most of this code was written with an AI assistant and tested in the game by its user.
+
+## License
+
+GNU General Public License, version 3 or later. See [LICENSE](LICENSE).
