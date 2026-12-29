@@ -31,6 +31,8 @@ for path in glob.glob("languages/*.json"):
     assert all(k.count("\n") == v.count("\n") and v.strip() for k, v in t.items()), path
 assert len(u.tr.tables) == 1 + len(glob.glob("languages/*.json"))
 print("PASS translations complete:", len(keys), "texts")
+big = os.path.join(tmp, "log.txt"); open(big, "w").write("x" * 20)
+u.trim_log(big, 20); assert os.path.exists(big); u.trim_log(big, 19); assert not os.path.exists(big) and os.path.getsize(big + ".old") == 20; u.trim_log(big)
 codes = list(u.tr.names)
 for name, want in {"zh_CN": "zh-CN", "zh_TW": "zh-CN", "pt_PT": "pt-BR", "de_AT": "de", "ja_JP": "ja", "en_GB": "en", "it_IT": "en", "": "en"}.items():
     assert u.system_language(codes, name) == want, name

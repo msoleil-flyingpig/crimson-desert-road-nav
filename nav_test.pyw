@@ -15,9 +15,10 @@ from gamemap import CHARACTERS, ENEMIES
 import roads as rd
 import terrain as ter
 from i18n import Msg, Translator
-from settings import Settings
+from settings import FOLDER, Settings
 
-LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_log.txt")
+LOG = os.path.join(FOLDER, "test_log.txt")
+LOG_MAX = 5_000_000 # bytes; a larger log is set aside when the tool starts
 AQUA = "#7fe5dc"    # route and next turn
 RIM = 200           # width of the ring that hides the roads outside the round map
 FRAME_MS = 10       # pause between two frames; Windows rounds it up to about 16
@@ -37,6 +38,17 @@ KEY = "#010203"          # colour Windows treats as transparent
 def log(msg):
     with open(LOG, "a", encoding="utf-8") as f:
         f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+
+
+def trim_log(path, most=LOG_MAX):
+    """Keep one older log at most, so the file cannot grow without end."""
+    try:
+        if os.path.getsize(path) > most:
+            os.replace(path, path + ".old")
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        log(f"WARN log not set aside: {e!r}")
 
 
 cfg = Settings(log)
@@ -746,6 +758,7 @@ class App:
 
 
 if __name__ == "__main__":
+    trim_log(LOG)
     log("--- start ---")
     root = tk.Tk()
     test = "--selftest" in sys.argv

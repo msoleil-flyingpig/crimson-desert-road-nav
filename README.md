@@ -48,14 +48,20 @@ route to the red X you place on the world map.
 
 ## How to use it
 
-1. Install [Python 3.12](https://www.python.org/downloads/) for Windows. Nothing
-   else is needed.
+1. Unpack `CrimsonDesertNav.zip` completely, then open `CrimsonDesertNav.exe` in it.
+   Nothing has to be installed. The program is not signed, so Windows may warn about an
+   unknown publisher. From the source files instead: install
+   [Python 3.12](https://www.python.org/downloads/) and open `nav_test.pyw`.
 2. Set the game to borderless window and load your save.
-3. Open `nav_test.pyw`. Finding the game's map takes about 15 seconds.
+3. Finding the game's map takes about 15 seconds.
 4. On the first start, choose your language. You can change it later in the window.
 5. Place a red X on the world map. The route appears.
 
 Drag the minimap to move it, and scroll on the minimap to zoom.
+
+Settings and a log are kept in `%LOCALAPPDATA%\CrimsonDesertNav` (from source: beside the
+files). The log holds your positions in the game, nothing else is recorded and nothing is
+sent anywhere.
 
 ## Limits
 
@@ -70,6 +76,10 @@ Drag the minimap to move it, and scroll on the minimap to zoom.
 Each language is one file in `languages/`. The translations have not been checked by
 native speakers, so corrections are welcome. To add a language, copy a file, change
 `_name` and the texts on the right, and keep the `{placeholders}`.
+
+## Build the program
+
+See the top of `build_exe.py`. The result is `dist/CrimsonDesertNav.zip`.
 
 ## Tests
 

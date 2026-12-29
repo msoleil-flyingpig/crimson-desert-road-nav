@@ -1,8 +1,21 @@
 """One small settings.json shared by the whole tool."""
 import json
 import os
+import sys
 
-PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+
+
+def data_folder():
+    """Beside the source files; for the packaged program a folder that is always writable."""
+    if not getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.abspath(__file__))
+    folder = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "CrimsonDesertNav")
+    os.makedirs(folder, exist_ok=True)
+    return folder
+
+
+FOLDER = data_folder()
+PATH = os.path.join(FOLDER, "settings.json")
 
 
 class Settings:

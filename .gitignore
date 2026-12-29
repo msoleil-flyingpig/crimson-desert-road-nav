@@ -3,3 +3,6 @@ __pycache__/
 test_log.txt
 settings.json
 *.local.md
+test_log.txt.old
+build/
+dist/
