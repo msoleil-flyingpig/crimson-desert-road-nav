@@ -29,7 +29,8 @@ SOON = 60.0         # the next turn is highlighted from here on
 OFF_ROUTE = 40.0         # recalculate when this far from the route
 REROUTE_S = 3.0
 FRIEND, TASK = "#3d9bff", "#ffc42e"
-CROWDED = 400       # further out only enemies are drawn; the signs would cover each other
+HORSE, SADDLE = 0x2C, "#8a4b16"    # type of the horse's icon, colour behind it
+CROWDED = 400       # further out only enemies and the horse are drawn; the signs would cover each other
 LEVEL = 40.0        # a place this much higher or lower gets a small arrow
 CHEST_ICON = 0xE1   # type of the game's own icon at a treasure chest
 SAME_SPOT = 4.0     # a sign this close belongs to the character
@@ -401,15 +402,21 @@ class Minimap(Overlay):
         near = [q for q in near if math.hypot(*q[1]) < r - 9]
         named = [spot for spot, _, (row, _, _) in near if row != CHARACTERS]
         tasks = [spot for spot, _, (_, _, picture) in near if picture and "_quest_" in picture[0]]
-        for level in (0, 1, 2):                     # plain people, then the game's pictures, then enemies
+        for level in (0, 1, 2, 3):                  # plain people, the game's pictures, the horse, enemies
             for spot, (px, py), (row, kind, picture) in near:
                 foe = row == CHARACTERS and kind in ENEMIES
-                if level != (2 if foe else 1 if picture else 0) or view > CROWDED and not foe:
+                horse = row == CHARACTERS and kind == HORSE
+                if level != (3 if foe else 2 if horse else 1 if picture else 0) or view > CROWDED and level < 2:
                     continue
                 px, py = mid + px, mid + py
                 if foe:                             # a red diamond, like on the game's own map
                     c.create_polygon(px, py - 8, px + 7, py, px, py + 8, px - 7, py,
                                      fill="#ff1e14", outline="black", width=2, tags="frame")
+                    continue
+                if horse:                           # the picture is plain white: give it a ground of its own
+                    c.create_oval(px - 17, py - 17, px + 17, py + 17, fill=SADDLE, outline="white", width=2, tags="frame")
+                    if picture:
+                        self.icon(picture, 30, 0, px, py)
                     continue
                 ring = FRIEND if picture and "_mercenary_" in picture[0] else \
                     TASK if any(math.dist(spot, q) < SAME_SPOT for q in tasks) else None
