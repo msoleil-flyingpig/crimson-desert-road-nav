@@ -162,6 +162,41 @@ def test_guide():
     assert n.guide(p, (3, 9, 4), None) == (5, None)
     print("PASS distance and turn")
 
+def test_zones(game):
+    import zones
+    z = zones.load(game)
+    for spot, want in (((-8062, -3539), True), ((-8120, -3400), True), ((-7824, -3601), False), ((-7985, -3410), False)):
+        assert z.inside(*spot) is want, spot                    # Demeniss: castle, police; cathedral and plaza are open
+    assert z.crossed((-8062, -3539), (-8062, -3539)) == 0 and 90 < z.crossed((-8100, -3500), (-8000, -3500)) <= 100
+    strips = z.near(-8062, -3539, 50); assert strips and all(x0 < -8012 and x1 > -8112 for x0, x1, _, _ in strips)
+    r = rd.Roads.load(game, None, z.crossed); a, b = (-7833., -3498.), (-8141., -3477.)
+    inside = lambda p: sum(z.crossed(q[:2], w[:2]) for q, w in zip(p, p[1:]))
+    round_way = r.route(a, b); r.avoid = False; through = r.route(a, b)
+    assert inside(round_way) == 0 and inside(through) > 100 and rd.length(round_way) > rd.length(through)
+    r.avoid = True; p = r.route((-7985., -3410.), (-8062., -3539.)); assert p[-1][:2] == (-8062., -3539.)    # a goal inside is still reached
+    # Made-up: a guarded square on the short road, a longer road around it, or no other way
+    pts = [(0., 0., 0.), (500., 0., 0.), (1000., 0., 0.), (500., 0., 400.)]
+    mid = lambda a, b: 100. if min(a[0], b[0]) < 700 and max(a[0], b[0]) > 300 and a[1] == b[1] == 0 else 0.
+    way = rd.Roads(pts, [(0, 1, 2), (0, 3, 2)], None, mid); assert (500., 400., False) in way.route((0, 0), (1000, 0))
+    way.avoid = False; assert rd.length(way.route((0, 0), (1000, 0))) == 1000
+    assert rd.length(rd.Roads(pts, [(0, 1, 2)], None, mid).route((0, 0), (1000, 0))) == 1000
+    table = lambda name, end: open_table(game, name + end)
+    index, data = table(b"regioninfo", b".pabgh"), table(b"regioninfo", b".pabgb")
+    maps_index, maps = table(b"bitmapposition", b".pabgh"), table(b"bitmapposition", b".pabgb")
+    for bad in (lambda: zones.region_numbers(index[:-1], data), lambda: zones.region_numbers(index, data[7:]),
+                lambda: zones.region_map(maps_index[:-1], maps), lambda: zones.region_map(maps_index, maps[:5000]),
+                lambda: zones.region_map(maps_index, maps.replace(b"Bitmap_Region\0", b"Bitmap_Rejion\0")),
+                lambda: zones.region_map(maps_index, maps[:3000] + b"\0\0" + maps[3002:]), lambda: zones.guarded_rows({"X_Castle": 0}, (b"\0", b"\0")),
+                lambda: zones.load("Z:/nowhere")):
+        try: bad()
+        except (zones.ZonesError, struct.error, IndexError, zones.places.PlacesError): pass
+        else: raise AssertionError("bad region data accepted")
+    print("PASS guarded areas are read and avoided")
+
+def open_table(game, wanted):
+    import gameicons, places
+    return next(places._file(game, *rest) for name, *rest in gameicons.entries(game, places.FOLDER, "0008") if name == wanted)
+
 def test_roads(game):
     # Small made-up network: a detour road (0,0)-(0,1000)-(1000,1000)-(1000,0)
     pts = [(0., 0., 0.), (0., 0., 1000.), (1000., 0., 1000.), (1000., 0., 0.)]
@@ -222,4 +257,4 @@ def test_roads(game):
     print("PASS roads:", len(r.pts), "nodes, slowest route %.0f ms, log sample route %.0f long, %d points"
           % (worst * 1000, rd.length(p), len(p)))
 
-test_guide(); test_roads(os.path.dirname(os.path.dirname(sys.argv[1]))); test_exe(sys.argv[1]); test_icons(os.path.dirname(os.path.dirname(sys.argv[1]))); test_terrain(os.path.dirname(os.path.dirname(sys.argv[1]))); test_target(); test_remote(); print("ALL PASS")
+test_guide(); test_zones(os.path.dirname(os.path.dirname(sys.argv[1]))); test_roads(os.path.dirname(os.path.dirname(sys.argv[1]))); test_exe(sys.argv[1]); test_icons(os.path.dirname(os.path.dirname(sys.argv[1]))); test_terrain(os.path.dirname(os.path.dirname(sys.argv[1]))); test_target(); test_remote(); print("ALL PASS")

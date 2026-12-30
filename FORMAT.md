@@ -124,3 +124,17 @@ gives the angle, clockwise from the right-hand side.
 ## Table of places (0008, levelgimmicksceneobjectinfo)
 
 The layout is described at the top of `places.py`. It was worked out from the game's own files.
+
+## Regions
+Tables in the folder of the places table. `regioninfo.pabgh`: u16 count, then u16 key and u32 position
+for each region. A region in `regioninfo.pabgb`: u16 key, name (text), other values; the u16 just before
+the only f32 -1.0 is its number in the picture (0: not in the picture; some numbers are shared).
+
+`bitmapposition.pabgh`: u16 count, then u32 key and u32 position for each of 7 pictures. A picture in
+`bitmapposition.pabgb`: u32 key, name (text), 2 bytes, u32 width, u32 height (2048), 1 byte, 1 byte that is 1 when values have
+two bytes, 1 byte, then the low bytes and, if so, the high bytes. Each half: u32 count + that many u32 (positions
+for jumping ahead), u32 number of runs, then value (u8) and length (u8) of each run. At the end: f32 centre x -6144,
+centre z -1024, 10 units per cell, height 1450, 1 byte. Rows go from north to south.
+
+- `Bitmap_Region`: region numbers. Demeniss Castle is 0xD3D8.
+- `Bitmap_Region_Crime`: 255 where the law applies, that is all towns and farms. Not the closed areas.

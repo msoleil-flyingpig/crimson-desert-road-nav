@@ -14,7 +14,7 @@ assert u.tr.code == "en"
 # Every literal shown to the user must exist in every language file, and no stale keys.
 def used():
     out = {"right", "left"}
-    for f in ("nav_core.py", "roads.py", "gamemap.py", "roadfile.py", "places.py", "nav_test.pyw"):
+    for f in ("nav_core.py", "roads.py", "gamemap.py", "roadfile.py", "places.py", "zones.py", "nav_test.pyw"):
         for c in ast.walk(ast.parse(open(f, encoding="utf-8").read())):
             if isinstance(c, ast.Call):
                 name = getattr(c.func, "id", getattr(c.func, "attr", ""))
@@ -286,6 +286,15 @@ if len(sys.argv) > 3:
     menu = [m for m, i, text in a.entries if text == "Iron"][0]; menu.invoke(1); assert not a.gather["iron"].get() and a.gather["taro"].get()
     menu.invoke(0); assert Settings(logs.append, cfg).data["ores"] == list(u.gameicons.ORES)
     for var in a.gather.values(): var.set(False)
-    a.places = {}; a.map.last = None; a.show(s, t + 40)                                 # table missing: still draws
+    # guarded areas: tinted, avoided, and both can be switched off
+    a.zones = u.zn.load(sys.argv[3]); castle = {**s, "pos": (-8062., 555., -3539.), "marker": None}; tint = lambda: [i for i in a.map.c.find_withtag("frame") if a.map.c.type(i) == "polygon" and a.map.c.itemcget(i, "fill") == u.GUARDED]
+    a.avoid.set(True); a.map.last = None; a.show(castle, t + 41); assert tint()
+    a.roads = u.rd.Roads.load(sys.argv[3], None, a.zones.crossed); a.map.view = None; a.map.zoom = 5
+    a.show({**castle, "pos": (-7960., 540., -3400.), "marker": (-8141., 503., -3477.)}, t + 41.5); assert tint() and sum(a.zones.crossed(q[:2], v[:2]) for q, v in zip(a.path, a.path[1:])) == 0
+    e = time.time() + .4
+    while time.time() < e: w.update()
+    ImageGrab.grab((w.winfo_x(), w.winfo_y(), w.winfo_x() + w.winfo_width(), w.winfo_y() + w.winfo_height())).save(sys.argv[2].replace(".png", "guard.png"))
+    a.avoid.set(False); a.show(castle, t + 42); assert not tint(); a.avoid.set(True); a.zones = None; a.show(castle, t + 43); assert not tint()
+    a.places = {}; a.map.last = None; a.show(s, t + 44)                                 # table missing: still draws
     print("PASS chests and Abyss places")
 a.nav = None; r.destroy(); print("PASS language checks")

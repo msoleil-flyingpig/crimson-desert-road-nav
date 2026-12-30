@@ -31,6 +31,8 @@ route to the red X you place on the world map.
   ride fast. Double-click the minimap to see the whole route
 - Rivers, lakes, the sea and mountain areas under the roads
 - Arrival time from your own travel speed, and the next junction: "Turn left in 120"
+- Guarded areas (castles, manors, police and army grounds) are shown in dark red, and routes go
+  around them when there is a reasonable way. Can be switched off
 - New route when you leave the old one or move the X
 - Turns together with the game's own minimap; the player arrow shows where your
   character faces. "Same zoom" also copies its scale (very close, about 30 units)
@@ -74,6 +76,9 @@ sent anywhere.
 
 - Routes are chosen by length. They do not avoid enemies, and they leave out roads
   that the game marks as conditional.
+- The game's files do not say when an area is closed to you: that can depend on the story. Castles,
+  manors, police and army grounds are avoided by their names. Other places where guards attack are not
+  known, and a marker inside a guarded area still leads you in.
 - Dashed parts only avoid steep height differences. Crossing water counts
   as a long detour, so bridges are preferred. Walls are not known.
 - It follows your own red X, not quest or bounty icons.

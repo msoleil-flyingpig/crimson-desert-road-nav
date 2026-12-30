@@ -14,6 +14,7 @@ import places as pl
 from gamemap import CHARACTERS, ENEMIES
 import roads as rd
 import terrain as ter
+import zones as zn
 from i18n import Msg, Translator
 from settings import FOLDER, Settings
 
@@ -33,6 +34,7 @@ LEVEL = 40.0        # a place this much higher or lower gets a small arrow
 CHEST_ICON = 0xE1   # type of the game's own icon at a treasure chest
 SAME_SPOT = 4.0     # a sign this close belongs to the character
 GROUND = {"land": "#14181c", "water": "#24506e", "mountain": "#35322a"}
+GUARDED = "#5a2024"
 KEY = "#010203"          # colour Windows treats as transparent
 
 
@@ -278,7 +280,7 @@ class Minimap(Overlay):
         self.zoom = max(0, min(len(self.ZOOMS) - 1, self.zoom + (-1 if e.delta > 0 else 1)))
         cfg.set("map_radius", self.ZOOMS[self.zoom])
 
-    def update(self, on, pos, heading, facing, radius, north_up, roads, marker, path, left, arrival=None, turn=None, icons=(), terrain=None, factor=1.0, compass=True, temperature=None, places=None):
+    def update(self, on, pos, heading, facing, radius, north_up, roads, marker, path, left, arrival=None, turn=None, icons=(), terrain=None, factor=1.0, compass=True, temperature=None, places=None, zones=None):
         if not self.show(on and pos is not None):
             self.last = self.view = None
             return
@@ -286,7 +288,7 @@ class Minimap(Overlay):
         ground = terrain.shapes(pos[0], pos[2], view) if terrain else ()
         state = (len(ground), round(pos[0], 1), round(pos[2], 1), heading and round(heading, 1), facing and round(facing), radius, north_up,
                  tuple((round(x, 1), round(z, 1), *rest) for (x, _, z), *rest in icons), self.icons and len(self.icons.ready),
-                 marker, round(view, 1), places, places and round(pos[1] / 10), len(path or ()), left and round(left), arrival and str(arrival),
+                 marker, round(view, 1), zones, places, places and round(pos[1] / 10), len(path or ()), left and round(left), arrival and str(arrival),
                  turn and (str(advice(*turn)), turn[0] < SOON), tr.code, compass,
                  temperature and tuple(t if t is None or isinstance(t, tuple) else round(t, 1) for t in temperature))
         if state == self.last:
@@ -346,6 +348,10 @@ class Minimap(Overlay):
                 c.create_polygon([v for x, z in points for v in (
                     mid + (x - x0) * a - (z - z0) * b, mid - (x - x0) * b - (z - z0) * a)],
                     fill=GROUND[kind], outline="", tags="frame")
+        for x1, x2, z1, z2 in zones.near(x0, z0, view) if zones else ():
+            c.create_polygon([v for x, z in ((x1, z1), (x2, z1), (x2, z2), (x1, z2)) for v in (
+                mid + (x - x0) * a - (z - z0) * b, mid - (x - x0) * b - (z - z0) * a)],
+                fill=GUARDED, outline=GUARDED, tags="frame")
         if roads:
             width = 4 if view < 90 else 3 if view < 200 else 2 if view < 500 else 1
             for road in roads.lines(x0, z0, view, max([1] + [q // 60 for q in self.ZOOMS if q <= view])):
@@ -512,10 +518,11 @@ class App:
         self.show_compass = self.check(17, "show_compass", True, "Show compass and temperature")
         self.show_chests = self.check(18, "show_chests", False, "Show all treasure chests (spoiler)")
         self.show_abyss = self.check(19, "show_abyss", False, "Show Abyss islands and ruins (spoiler)")
-        self.gather = {**self.choice(20, 0, "ores", "Ores to show", gameicons.ORES),
-                       **self.choice(20, 1, "plants", "Plants to show", gameicons.PLANTS)}
+        self.avoid = self.check(20, "avoid_guards", True, "Avoid castles, manors and police areas")
+        self.gather = {**self.choice(21, 0, "ores", "Ores to show", gameicons.ORES),
+                       **self.choice(21, 1, "plants", "Plants to show", gameicons.PLANTS)}
         self.map, self.window = Minimap(root), GameWindow()
-        self.roads = self.path = self.goal = self.terrain = None
+        self.roads = self.path = self.goal = self.terrain = self.zones = None
         self.places, self.layer_key, self.layer = {}, None, None
         self.opened = set(cfg.get("opened_chests", [], lambda v: isinstance(v, list) and all(isinstance(k, str) for k in v)))
         self.last_route, self.pace, self.turns = -REROUTE_S, Pace(), []
@@ -619,7 +626,7 @@ class App:
         for source in (self.terrain, self.map.icons):
             if source:
                 source.close()
-        self.roads = self.path = self.goal = self.terrain = None
+        self.roads = self.path = self.goal = self.terrain = self.zones = None
         self.places = {}
         self.pace = Pace()
         for v in self.vars.values():
@@ -658,7 +665,11 @@ class App:
             except pl.PlacesError as e:
                 log(f"WARN chests and Abyss places are missing: {e}")
             try:
-                self.roads = rd.Roads.load(self.nav.game_dir, wet)
+                self.zones = zn.load(self.nav.game_dir)
+            except zn.ZonesError as e:
+                log(f"WARN routes cannot avoid guarded areas: {e}")
+            try:
+                self.roads = rd.Roads.load(self.nav.game_dir, wet, self.zones and self.zones.crossed)
                 self.say("Connected (read-only). Load a save, then place a red X on the world map.")
             except rd.RoadError as e:
                 self.say("Connected, but roads are unavailable, so the minimap shows a straight line: {reason}",
@@ -696,11 +707,14 @@ class App:
             return None, None, None
         here, goal = (pos[0], pos[2]), (marker[0], marker[2])
         roads = None if pos[1] > pl.SKY else self.roads         # no roads between the Abyss islands
-        if (goal, roads) == self.goal:
+        avoid = self.avoid.get()
+        if (goal, roads, avoid) == self.goal:
             off, left, rest = rd.progress(self.path, *here)
             if off <= OFF_ROUTE or now - self.last_route < REROUTE_S:
                 return rest, left + off, self.next_turn(left, off)
-        self.goal, self.last_route = (goal, roads), now
+        self.goal, self.last_route = (goal, roads, avoid), now
+        if roads:
+            roads.avoid = avoid
         self.path = roads.route(here, goal) if roads else [(*here, False), (*goal, True)]
         self.turns = roads.turns(self.path) if roads else []
         off, left, rest = rd.progress(self.path, *here)
@@ -729,7 +743,8 @@ class App:
                         icons if self.show_people.get() else (),
                         self.terrain if self.show_terrain.get() and not sky else None,
                         zoom_factor(self.pace.recent) if self.auto_zoom.get() else 1.0,
-                        self.show_compass.get(), s.get("temperature"), self.signs(sky))
+                        self.show_compass.get(), s.get("temperature"), self.signs(sky),
+                        self.zones if self.avoid.get() and not sky else None)
         if not 0 <= now - self.last_text < TEXT_S:
             self.last_text = now
             self.show_texts(s, dist, turn, left, arrival, turning)

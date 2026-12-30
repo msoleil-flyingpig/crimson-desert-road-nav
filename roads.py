@@ -15,6 +15,7 @@ MAX_BYTES = 16 * 1024 * 1024
 CELL = 128.0
 OFF_ROAD = 4.0          # open ground counts this many times its length
 WATER = 20.0            # and water this many times more on top
+GUARD = 9.0             # a guarded area counts this many times more on top
 LOOK = 20.0             # directions at a junction are taken over this distance
 TURN = 35               # degrees; less than this is not a turn
 MERGE = 20.0            # junctions closer than this are one decision
@@ -29,8 +30,10 @@ class RoadError(Exception):
 
 
 class Roads:
-    def __init__(self, points, chains, wet=None):
-        """wet(a, b): units of water on the straight line between two (x, z) spots."""
+    def __init__(self, points, chains, wet=None, guarded=None):
+        """wet(a, b) and guarded(a, b): units of water, and of guarded ground, on the
+        straight line between two (x, z) spots. Set avoid to False to ignore guards."""
+        self.guarded, self.avoid = guarded, True
         self.wet = wet or (lambda a, b: 0.0)
         self.pts, self.chains, self.levels = points, chains, {}
         self.edges = edges = [(a, b) for c in chains for a, b in zip(c, c[1:]) if a != b]
@@ -46,12 +49,17 @@ class Roads:
                     self.cells[cx, cz].append(i)
         self.hops = self._bridge()
         self._join()
+        self.extra = {}                             # what guards add to a link between two nodes
+        for i, links in enumerate(self.adj if guarded else ()):
+            for j, _ in links + self.hops[i]:
+                if i < j and (units := guarded((points[i][0], points[i][2]), (points[j][0], points[j][2]))):
+                    self.extra[i, j] = self.extra[j, i] = GUARD * units
         self.trails = self._trails()
         self.junctions = {(points[i][0], points[i][2]): i
                           for i, links in enumerate(self.adj) if len({n for n, _ in links}) > 2}
 
     @classmethod
-    def load(cls, game_dir, wet=None):
+    def load(cls, game_dir, wet=None, guarded=None):
         try:
             with open(os.path.join(game_dir, "0008", "1.paz"), "rb") as f:
                 data = f.read(MAX_BYTES)
@@ -63,7 +71,7 @@ class Roads:
             raise RoadError("Road data version {version} is not supported", version=e.version) from e
         except roadfile.BadRoadData as e:
             raise RoadError("The game's road data has an unexpected format") from e
-        return cls(points, chains, wet)
+        return cls(points, chains, wet, guarded)
 
     def lines(self, x, z, radius, detail):
         """Road polylines touching the square around (x, z), thinned to detail."""
@@ -84,6 +92,10 @@ class Roads:
     def open_ground(self, a, b):
         """Cost of going straight from a to b without a road."""
         return OFF_ROAD * math.dist(a, b) + WATER * self.wet(a, b)
+
+    def risk(self, a, b):
+        """What guards add to the way between two (x, z) spots."""
+        return GUARD * self.guarded(a, b) if self.guarded and self.avoid else 0.0
 
     def spots(self, x, z):
         """Road spots a walker at (x, z) could head for: [(distance, edge, point)]."""
@@ -183,29 +195,32 @@ class Roads:
         """Cheapest path between two (x, z) spots as [(x, z, off_road), ...].
 
         off_road tells whether the leg leading to that point crosses open
-        ground, which costs open_ground(). A two-point result is a
+        ground, which costs open_ground(). Guarded areas cost more. A two-point result is a
         straight line with no road at all.
         """
         flat = lambda i: (self.pts[i][0], self.pts[i][2])
-        best = self.open_ground(start, goal)
+        walk = lambda a, b: self.open_ground(a, b) + self.risk(a, b)
+        ride = lambda a, b: math.dist(a, b) + self.risk(a, b)
+        extra = self.extra if self.avoid else {}
+        best = walk(start, goal)
         tail = [(*start, False), (*goal, True)]
-        s_spots = [(self.open_ground(start, p), i, p) for _, i, p in self.spots(*start)]
-        g_spots = [(self.open_ground(p, goal), i, p) for _, i, p in self.spots(*goal)]
+        s_spots = [(walk(start, p), i, p) for _, i, p in self.spots(*start)]
+        g_spots = [(walk(p, goal), i, p) for _, i, p in self.spots(*goal)]
         on_edge = {i: (d, p) for d, i, p in g_spots}
         dist, origin, ends = {}, {}, {}
         for d, i, p in s_spots:
             if i in on_edge:
-                cost = d + on_edge[i][0] + math.dist(p, on_edge[i][1])
+                cost = d + on_edge[i][0] + ride(p, on_edge[i][1])
                 if cost < best:
                     best = cost
                     tail = [(*start, False), (*p, True), (*on_edge[i][1], False), (*goal, True)]
             for n in self.edges[i]:
-                cost = d + math.dist(p, flat(n))
+                cost = d + ride(p, flat(n))
                 if cost < dist.get(n, math.inf):
                     dist[n], origin[n] = cost, p
         for d, i, p in g_spots:
             for n in self.edges[i]:
-                cost = d + math.dist(p, flat(n))
+                cost = d + ride(p, flat(n))
                 if cost < ends.get(n, (math.inf,))[0]:
                     ends[n] = (cost, p)
         heap = [(c + math.dist(flat(n), goal), n) for n, c in dist.items()]
@@ -220,6 +235,7 @@ class Roads:
                 best, last = dist[n] + ends[n][0], n
             for off, links in ((False, self.adj[n]), (True, self.hops[n])):
                 for m, w in links:
+                    w += extra.get((n, m), 0.0)
                     if m not in done and dist[n] + w < dist.get(m, math.inf):
                         dist[m], prev[m] = dist[n] + w, (n, off)
                         origin.pop(m, None)
