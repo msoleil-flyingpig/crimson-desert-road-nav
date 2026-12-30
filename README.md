@@ -3,7 +3,9 @@
 A small minimap for single-player Crimson Desert that draws the real roads and a
 route to the red X you place on the world map.
 
-> Unofficial fan tool, not affiliated with or endorsed by Pearl Abyss.
+> Unofficial fan tool, not affiliated with or endorsed by Pearl Abyss. This is unofficial
+> content which contains copyrighted materials and IP from Pearl Abyss, and is not
+> official/endorsed content. Free, for personal and non-commercial use.
 > **It works with game version 1.14.00 (exe 1.0.0.2079) only.** It checks the
 > version and refuses to connect to any other build.
 
@@ -42,6 +44,10 @@ route to the red X you place on the world map.
   right to write to it, so it cannot change your game or your save.
 - Antivirus programs may complain, because the tool reads another program's memory.
 - For single-player use only.
+- **Use it at your own risk.** The game's
+  [user agreement](https://store.steampowered.com/eula/3321460_eula_0) restricts reverse
+  engineering, collecting data from the game and programs that imitate its functions
+  (section 5). Pearl Abyss has not approved this tool. Read the agreement and decide for yourself.
 - No game files are changed, and none are included here. The road data, the
   water and mountain layers, the places and all icons are read from your own installation;
   they belong to Pearl Abyss.
@@ -53,7 +59,8 @@ route to the red X you place on the world map.
    unknown publisher. From the source files instead: install
    [Python 3.12](https://www.python.org/downloads/) and open `nav_test.pyw`.
 2. Set the game to borderless window and load your save.
-3. Finding the game's map takes about 15 seconds.
+3. After each start of the game, finding its map takes about 10 to 15 seconds. The place is
+   then remembered until you close the game.
 4. On the first start, choose your language. You can change it later in the window.
 5. Place a red X on the world map. The route appears.
 
