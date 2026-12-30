@@ -729,9 +729,11 @@ class App:
         changed = s["marker"] != self.last_marker
         if now - self.last_log >= (0.25 if changed else 2):
             self.last_log, self.last_marker = now, s["marker"]
+            foes = [math.dist(p, pos) for p, row, kind, _ in icons if row == CHARACTERS and kind in ENEMIES] if pos else []
             log(f"pos={pos} heading={s['heading']} facing={s['facing']} radius={s['radius']} "
                 f"state={s['state']} marker={s['marker']} dist={dist} turn={turn} road={left} "
-                f"front={front} speed={self.pace.speed} eta={arrival} next={turning}")
+                f"front={front} speed={self.pace.speed} eta={arrival} next={turning} "
+                f"icons={len(icons)} enemies={len(foes)} nearest={min(foes, default=None)} view={self.map.view} shown={self.show_people.get()}")
 
     def show_texts(self, s, dist, turn, left, arrival, turning):
         deg = lambda a: tr("None") if a is None else f"{a:.0f}°"
