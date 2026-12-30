@@ -34,6 +34,8 @@ SADDLE, FUR = (255, 158, 64), (128, 232, 112)     # tints: the horse, pets and o
 CROWDED = 400       # further out only enemies and the horse are drawn; the signs would cover each other
 LEVEL = 40.0        # a place this much higher or lower gets a small arrow
 CHEST_ICON = 0xE1   # type of the game's own icon at a treasure chest
+SHOPS = 1           # kind of row with shops and services
+TOUCHING = 20       # pixels; signs of one kind closer than this become one with a number
 SAME_SPOT = 4.0     # a sign this close belongs to the character
 GROUND = {"land": "#14181c", "water": "#24506e", "mountain": "#35322a"}
 GUARDED = "#5a2024"
@@ -131,6 +133,25 @@ def arrow_points(turn, cx, cy, r):
     for x, y in ((0, -r), (0.62 * r, 0.75 * r), (0, 0.38 * r), (-0.62 * r, 0.75 * r)):
         out += [cx + x * math.cos(t) - y * math.sin(t), cy + x * math.sin(t) + y * math.cos(t)]
     return out
+
+
+def merge(signs, apart):
+    """Join signs of one kind closer than `apart`: [(middle, sign, how many)].
+
+    signs: [(kind or None, (x, z), sign)]; None is never joined. The result does not depend
+    on the order, so that it stays the same while the game reorders its list."""
+    kinds, done = {}, []
+    for kind, spot, sign in sorted(signs, key=lambda s: s[1]):
+        if kind is None:
+            done.append((spot, sign, 1))
+            continue
+        same, new = kinds.setdefault(kind, []), (spot, sign, 1)
+        while (i := next((i for i, g in enumerate(same) if math.dist(g[0], new[0]) < apart), None)) is not None:
+            (x, z), first, n = same.pop(i)          # one group less each time, so this ends
+            (x2, z2), _, m = new
+            new = ((x * n + x2 * m) / (n + m), (z * n + z2 * m) / (n + m)), first, n + m
+        same.append(new)
+    return done + [group for same in kinds.values() for group in same]
 
 
 def clip(ax, ay, bx, by, r):
@@ -399,35 +420,41 @@ class Minimap(Overlay):
                     px, py = px + 13, py + 5 * up_down
                     c.create_polygon(px - 5, py - 4 * up_down, px + 5, py - 4 * up_down, px, py + 5 * up_down,
                                      fill="white", outline="black", tags="frame")
-        near = [((x, z), at(x, z), rest) for (x, _, z), *rest in icons]
-        near = [q for q in near if math.hypot(*q[1]) < r - 9]
-        named = [spot for spot, _, (row, _, _) in near if row != CHARACTERS]
-        tasks = [spot for spot, _, (_, _, picture) in near if picture and "_quest_" in picture[0]]
+        named = [(x, z) for (x, _, z), row, *_ in icons if row != CHARACTERS]
+        tasks = [(x, z) for (x, _, z), _, _, picture in icons if picture and "_quest_" in picture[0]]
+        signs = []
+        for (x, _, z), row, kind, picture in icons:
+            person = row == CHARACTERS
+            foe, horse = person and kind in ENEMIES, person and kind == HORSE
+            level = 3 if foe else 2 if horse else 1 if picture else 0
+            if view > CROWDED and level < 2 or level == 0 and (not person or any(math.dist((x, z), q) < SAME_SPOT for q in named)):
+                continue                            # too far out, nothing to show, or already shown by its sign
+            ring = FRIEND if picture and "_mercenary_" in picture[0] else \
+                TASK if any(math.dist((x, z), q) < SAME_SPOT for q in tasks) else None
+            animal = picture and gameicons.is_animal(picture)
+            same = None if level > 1 or ring else "animal" if animal else "shop" if row == SHOPS else picture or "person"
+            signs.append((same, (x, z), (level, picture, ring, SADDLE if horse else FUR if animal else None)))
+        near = [(at(*spot), sign, count) for spot, sign, count in merge(signs, TOUCHING / k)]
+        near = [q for q in near if math.hypot(*q[0]) < r - 9]
         for level in (0, 1, 2, 3):                  # plain people, the game's pictures, the horse, enemies
-            for spot, (px, py), (row, kind, picture) in near:
-                foe = row == CHARACTERS and kind in ENEMIES
-                horse = row == CHARACTERS and kind == HORSE
-                if level != (3 if foe else 2 if horse else 1 if picture else 0) or view > CROWDED and level < 2:
+            for (px, py), (its_level, picture, ring, tint), count in near:
+                if its_level != level:
                     continue
                 px, py = mid + px, mid + py
-                if foe:                             # a red diamond, like on the game's own map
+                if level == 3:                             # a red diamond, like on the game's own map
                     c.create_polygon(px, py - 8, px + 7, py, px, py + 8, px - 7, py,
                                      fill="#ff1e14", outline="black", width=2, tags="frame")
                     continue
-                ring = FRIEND if picture and "_mercenary_" in picture[0] else \
-                    TASK if any(math.dist(spot, q) < SAME_SPOT for q in tasks) else None
-                if picture:
-                    large = picture[3] >= 90        # shops and houses; the others are small signs
-                    tint = SADDLE if horse else FUR if gameicons.is_animal(picture) else None
-                    if tint:                        # as large as the other signs, only coloured
-                        picture = *picture, tint
-                    if ring:
-                        c.create_oval(px - 13, py - 13, px + 13, py + 13, outline=ring, width=3, tags="frame")
-                    if self.icon(picture, 26 if large else 22, 0, px, py):
-                        continue
-                elif row != CHARACTERS or any(math.dist(spot, q) < SAME_SPOT for q in named):
-                    continue                        # nothing to show, or already shown by its sign
-                c.create_oval(px - 3, py - 3, px + 3, py + 3, fill=ring or ("#%02x%02x%02x" % SADDLE if horse else "#b4ae9c"), outline="black", tags="frame")
+                large = picture and picture[3] >= 90        # shops and houses; the others are small signs
+                if picture and ring:
+                    c.create_oval(px - 13, py - 13, px + 13, py + 13, outline=ring, width=3, tags="frame")
+                if not picture or not self.icon((*picture, tint) if tint else picture, 26 if large else 22, 0, px, py):
+                    c.create_oval(px - 3, py - 3, px + 3, py + 3, fill=ring or ("#%02x%02x%02x" % tint if tint else "#b4ae9c"),
+                                  outline="black", tags="frame")
+                if count > 1:                       # several of one kind
+                    x, y = (px + 11, py + 9) if picture else (px + 9, py)
+                    for off, fill in ((1, "black"), (0, "white")):
+                        c.create_text(x + off, y + off, text=count, fill=fill, font=("Segoe UI", 9, "bold"), tags="frame")
         if marker:
             mx, my = at(marker[0], marker[2])
             d = math.hypot(mx, my)

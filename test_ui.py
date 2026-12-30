@@ -162,7 +162,16 @@ a.show(crowd, 70); assert len(dots()) == 1, "one inside the circle, one outside"
 where = a.map.c.coords(dots()[0]); a.show({**crowd, "icons": [who(30, 0xAD)]}, 71); assert a.map.c.coords(dots()[0]) != where
 mixed = [who(20, 0x18), who(20, 0xAD), who(0, 0x18, dz=9999)]
 a.show({**crowd, "icons": mixed}, 71.2); assert len(dots()) == len(foes()) == 1 and foes()[0] > dots()[0], "enemy on top"
-a.show({**crowd, "icons": [who(20, 0xAD)] * 2}, 71.4); assert len(dots()) == 2 and not foes()     # type alone changed
+a.show({**crowd, "icons": [who(20, 0xAD), who(-20, 0xAD)]}, 71.4); assert len(dots()) == 2 and not foes()     # type alone changed
+numbers = lambda: [a.map.c.itemcget(i, "text") for i in a.map.c.find_all() if a.map.c.type(i) == "text" and a.map.c.itemcget(i, "text").isdigit() and a.map.c.itemcget(i, "fill") == "white"]
+group = [who(20, 0xAD), who(21, 0xAD), who(22, 0xAD)]; a.show({**crowd, "icons": group}, 71.41); assert len(dots()) == 1 and numbers() == ["3"]
+at_first = a.map.c.coords(dots()[0]); a.show({**crowd, "icons": group[::-1] + [who(-40, 0xAD)]}, 71.42); assert at_first in [a.map.c.coords(i) for i in dots()] and len(dots()) == 2, "order does not matter"
+a.show({**crowd, "icons": [who(20, 0x18), who(21, 0x18), who(20, 0x2C), who(21, 0x2C)]}, 71.43); assert len(foes()) == 2 and not numbers(), "enemies and horses stay apart"
+near_by = lambda *kinds: sorted(n for _, _, n in u.merge([(q, (i, 0), None) for i, q in enumerate(kinds)], 5))
+assert near_by("shop", "shop", "tree") == [1, 2] and near_by(None, None) == [1, 1] and near_by() == [] and sum(near_by(*["a"] * 12)) == 12
+import random; heap = [("a", (random.random() * 60, random.random() * 60), None) for _ in range(300)]; left_over = u.merge(heap, 5)
+assert sum(n for *_, n in left_over) == 300 and min(u.math.dist(p[0], q[0]) for i, p in enumerate(left_over) for q in left_over[:i]) >= 5, "nothing overlaps"
+assert u.merge(heap[::-1], 5) == left_over; e = u.time.perf_counter(); u.merge(heap[:60], 5); assert u.time.perf_counter() - e < .02
 rings = lambda colour: [i for i in a.map.c.find_all() if a.map.c.type(i) == "oval" and a.map.c.itemcget(i, "outline") == colour]
 quest, ally, shop = ("cd_icon_map_quest_03", 1, 1, 100, 100), ("cd_icon_map_mercenary_00", 1, 1, 100, 100), ("cd_icon_map_01", 205, 205, 100, 100)
 a.show({**crowd, "icons": [who(20, 0x66), who(21, 0x1c6, quest, 1), who(-40, 5, ally), who(-20, 9, shop, 1), who(-20, 0xb9), who(50, 0x214, None, 19)]}, 71.5)

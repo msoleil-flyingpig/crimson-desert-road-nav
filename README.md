@@ -25,6 +25,8 @@ route to the red X you place on the world map.
   line: open ground, where you have to find your own way
 - The game's own icons for the red X, shops, workshops, camp fires, animals, villagers
   and so on, up to about 100 units away, read from your installation while it runs
+- Signs of one kind that would cover each other become one with a number; enemies, horses,
+  companions and quest signs always stay apart
 - Horses in orange, at every zoom; pets and other animals in green
 - Enemies as red diamonds. A blue ring marks companions and a gold ring people with a
   quest sign; both go by the name of the icon sheet and are not confirmed in play yet
