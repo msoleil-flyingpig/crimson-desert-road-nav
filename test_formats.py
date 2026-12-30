@@ -519,6 +519,37 @@ class GameMapTest(unittest.TestCase):
         self.assertEqual(w.open().finish_search(), (SEARCHING, None, None))
         self.assertEqual(w.count("not found"), 1)
 
+    def test_known_place_needs_no_search(self):
+        w = self.w.open()
+        w.finish_search()
+        self.assertEqual(w.map.known, w.root)
+        w.map.close()
+        w.map = GameMap(w.memory, BASE, lambda: w.position, w.lines.append, w.root)
+        passes = w.memory.passes
+        self.assertEqual(w.read()[0], NO_MARKER)            # the very first look
+        x, y, z = w.position
+        w.position = x + 900, y, z                          # fast travel; the map follows late
+        w.read()
+        w.now += gm.MISFIT_TIMEOUT
+        w.memory.gate = threading.Event()                   # the search hangs
+        self.assertEqual(w.read()[0], SEARCHING)
+        w.memory.write(w.root + gm.PLAYER, "3f", *w.position)
+        self.assertEqual(w.read()[0], NO_MARKER)            # back at once
+        w.memory.gate.set()
+        w.map._search.join(5)
+        self.assertEqual(w.read()[0], NO_MARKER)            # the late result changes nothing
+        self.assertEqual(w.count("is where it was"), 2)
+        self.assertLessEqual(w.memory.passes, passes + 1)
+
+    def test_known_place_may_be_wrong(self):
+        w = self.w
+        for wrong in (8, 0x6666_0000, w.memory.alloc(gm.MAP_SIZE), 1 << 60, -5):
+            with self.subTest(wrong):
+                w.map = GameMap(w.memory, BASE, lambda: w.position, w.lines.append, wrong)
+                self.assertEqual(w.read()[0], SEARCHING)
+                self.assertEqual(w.finish_search()[0] if w.map._search is None else NO_MARKER, NO_MARKER)
+                w.map.close()
+
     def test_object_replaced_while_player_is_known(self):
         w = self.w.open()
         w.finish_search()

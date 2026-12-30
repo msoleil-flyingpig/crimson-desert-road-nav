@@ -167,8 +167,10 @@ class Remote:
                 for off in range(0, info.size, chunk):
                     if stop.is_set():
                         return
-                    data = self.try_read(info.base + off, min(chunk, info.size - off))
-                    if data:
+                    size, got = min(chunk, info.size - off), C.c_size_t()
+                    data = bytearray(size)              # filled in place: a copy would take as long again
+                    if _rpm(self.h, info.base + off, (C.c_char * size).from_buffer(data), size, C.byref(got)) \
+                            and got.value == size:
                         yield info.base + off, data
             addr = info.base + info.size            # always moves forward
 
@@ -184,7 +186,7 @@ class Remote:
 class Navigator:
     """One attached game process."""
 
-    def __init__(self, pid, log):
+    def __init__(self, pid, log, known=None):
         self.r = Remote(pid)
         try:
             self.base, path = self.r.main_module()
@@ -198,7 +200,7 @@ class Navigator:
         except Exception:
             self.r.close()
             raise
-        self.target = GameMap(self.r, self.base, self.position, log)
+        self.target = GameMap(self.r, self.base, self.position, log, known)
 
 
     def close(self):

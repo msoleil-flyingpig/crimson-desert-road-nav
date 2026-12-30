@@ -56,12 +56,14 @@ ROW = struct.Struct("<8xI4xQII")        # kind, then the array of icon pointers
 
 
 class GameMap:
-    def __init__(self, memory, base, player, log):
+    def __init__(self, memory, base, player, log, known=None):
+        """known: address where the minimap was last time; tried before a long search."""
         self._memory, self._base, self._player, self._log = memory, base, player, log
         self._stop = threading.Event()
         self._search = None
         self._last_start = -math.inf
         self._map = None                # address of the live minimap
+        self.known = known              # where it was last; the game tends to keep it there
         self._misfit_since = None       # when its position stopped fitting the player's
         self._types = set()             # icons seen so far
         self._pictures, self._pictures_since = {}, -math.inf
@@ -79,6 +81,9 @@ class GameMap:
             return UNSUPPORTED, None, None
         player = self._player()
         self._collect_search(player)
+        if self._map is None and self.known and self._is_live(self.known, player):
+            self._map = self.known
+            self._log(f"minimap is where it was: {self.known:#x}")
         if self._map is not None:
             root = self._read_map(self._map)
             if root is None:
@@ -243,8 +248,8 @@ class GameMap:
         if search is None or search.is_alive():
             return
         self._search = None
-        if self._stop.is_set():         # cut short by close(): proves nothing
-            return
+        if self._stop.is_set() or self._map is not None:
+            return                      # cut short by close(), or found where it was meanwhile
         live = [a for a in search.found if self._is_live(a, player)]
         text = f"{len(live)} live of {len(search.found)} candidates, {search.seconds:.1f} s"
         if search.error is not None:
@@ -253,7 +258,7 @@ class GameMap:
             places = ", ".join(f"{a:#x}" for a in live[:MAX_LOGGED])
             self._log(f"WARN: minimap search ambiguous, using none: {text}: {places}")
         elif live:
-            self._map = live[0]
+            self._map = self.known = live[0]
             self._log(f"minimap found at {live[0]:#x}: {text}")
         else:
             self._log(f"minimap not found: {text}")

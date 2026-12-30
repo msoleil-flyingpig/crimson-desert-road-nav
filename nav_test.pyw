@@ -18,6 +18,7 @@ from i18n import Msg, Translator
 from settings import FOLDER, Settings
 
 LOG = os.path.join(FOLDER, "test_log.txt")
+JUMP = 200              # a longer way between two looks is fast travel
 LOG_MAX = 5_000_000 # bytes; a larger log is set aside when the tool starts
 AQUA = "#7fe5dc"    # route and next turn
 RIM = 200           # width of the ring that hides the roads outside the round map
@@ -476,6 +477,7 @@ def ask_language(root):
 class App:
     def __init__(self, root):
         self.root, self.nav, self.bad_pid = root, None, None
+        self.last_pos, self.watch_until = None, 0.0
         self.last_scan = self.last_log = self.last_text = 0.0
         self.last_marker = None
         root.attributes("-topmost", True)
@@ -634,7 +636,7 @@ class App:
             if pid is None or pid == self.bad_pid:
                 return
             try:
-                self.nav = n.Navigator(pid, log)
+                self.nav = n.Navigator(pid, log, cfg.get("minimap_at", None, lambda v: type(v) is int))
             except n.NavError as e:
                 self.bad_pid = pid                  # one attempt per game process
                 self.say("Connection failed: {reason}", reason=e.msg)
@@ -666,6 +668,8 @@ class App:
             self.detach("Game has exited")
             return
         self.show(self.nav.sample(), now)
+        if self.nav.target.known:
+            cfg.set("minimap_at", self.nav.target.known)    # found at once when the tool is opened again
 
     def note_chests(self, icons):
         """Learn from the game's own icons which chests are open; return the icons without those chests."""
@@ -708,6 +712,9 @@ class App:
 
     def show(self, s, now):
         pos = s["pos"]
+        if pos and self.last_pos and math.dist(pos, self.last_pos) > JUMP:
+            self.watch_until = now + 15     # after fast travel: log closely what the game shows
+        self.last_pos = pos or self.last_pos
         dist, turn = n.guide(pos, s["marker"], s["heading"])
         front = self.window.in_front(self.nav.r.pid)
         path, left, turning = self.plan(pos, s["marker"], now)
@@ -727,7 +734,7 @@ class App:
             self.last_text = now
             self.show_texts(s, dist, turn, left, arrival, turning)
         changed = s["marker"] != self.last_marker
-        if now - self.last_log >= (0.25 if changed else 2):
+        if now - self.last_log >= (0.25 if changed or now < self.watch_until else 2):
             self.last_log, self.last_marker = now, s["marker"]
             foes = [math.dist(p, pos) for p, row, kind, _ in icons if row == CHARACTERS and kind in ENEMIES] if pos else []
             log(f"pos={pos} heading={s['heading']} facing={s['facing']} radius={s['radius']} "
