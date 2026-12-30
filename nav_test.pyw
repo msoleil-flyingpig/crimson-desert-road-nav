@@ -29,7 +29,8 @@ SOON = 60.0         # the next turn is highlighted from here on
 OFF_ROUTE = 40.0         # recalculate when this far from the route
 REROUTE_S = 3.0
 FRIEND, TASK = "#3d9bff", "#ffc42e"
-HORSE, SADDLE = 0x2C, "#8a4b16"    # type of the horse's icon, colour behind it
+HORSE = 0x2C        # type of the horse's icon
+SADDLE, FUR = (255, 158, 64), (128, 232, 112)     # tints: the horse, pets and other animals
 CROWDED = 400       # further out only enemies and the horse are drawn; the signs would cover each other
 LEVEL = 40.0        # a place this much higher or lower gets a small arrow
 CHEST_ICON = 0xE1   # type of the game's own icon at a treasure chest
@@ -413,22 +414,20 @@ class Minimap(Overlay):
                     c.create_polygon(px, py - 8, px + 7, py, px, py + 8, px - 7, py,
                                      fill="#ff1e14", outline="black", width=2, tags="frame")
                     continue
-                if horse:                           # the picture is plain white: give it a ground of its own
-                    c.create_oval(px - 17, py - 17, px + 17, py + 17, fill=SADDLE, outline="white", width=2, tags="frame")
-                    if picture:
-                        self.icon(picture, 30, 0, px, py)
-                    continue
                 ring = FRIEND if picture and "_mercenary_" in picture[0] else \
                     TASK if any(math.dist(spot, q) < SAME_SPOT for q in tasks) else None
                 if picture:
                     large = picture[3] >= 90        # shops and houses; the others are small signs
+                    tint = SADDLE if horse else FUR if gameicons.is_animal(picture) else None
+                    if tint:                        # as large as the other signs, only coloured
+                        picture = *picture, tint
                     if ring:
                         c.create_oval(px - 13, py - 13, px + 13, py + 13, outline=ring, width=3, tags="frame")
                     if self.icon(picture, 26 if large else 22, 0, px, py):
                         continue
                 elif row != CHARACTERS or any(math.dist(spot, q) < SAME_SPOT for q in named):
                     continue                        # nothing to show, or already shown by its sign
-                c.create_oval(px - 3, py - 3, px + 3, py + 3, fill=ring or "#b4ae9c", outline="black", tags="frame")
+                c.create_oval(px - 3, py - 3, px + 3, py + 3, fill=ring or ("#%02x%02x%02x" % SADDLE if horse else "#b4ae9c"), outline="black", tags="frame")
         if marker:
             mx, my = at(marker[0], marker[2])
             d = math.hypot(mx, my)

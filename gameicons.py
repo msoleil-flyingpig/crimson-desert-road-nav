@@ -32,6 +32,11 @@ GAUGE_BACK = (STATUS, 163, 1, 150, 300)
 GAUGE_PARTS = (((137, 24, 24), (842, 1), -47.0), ((166, 55, 50), (842, 303), -42.0), ((205, 100, 74), (842, 605), -35.0),
                ((107, 179, 98), (555, 1), -17.0), ((28, 122, 212), (555, 303), -5.6), ((16, 92, 208), (555, 605), -1.2),
                ((34, 56, 210), (264, 455), 360.0))
+# Animal heads, all drawn in plain white: the middle of each picture in its sheet.
+ANIMALS = {SHEET: ((660, 580), (660, 635), (963, 82), (797, 27)),
+           "cd_icon_map_04": ((592, 130), (593, 187), (622, 242), (286, 290), (568, 288), (538, 345), (594, 345), (537, 400),
+                              (540, 457), (548, 513), (493, 548), (492, 605), (492, 660), (492, 715), (492, 773), (493, 829),
+                              (492, 884), (435, 884), (455, 940), (513, 940), (457, 995), (513, 997))}
 # What can be gathered: English name and picture.
 ORES = {
     "iron": ("Iron", ("cd_icon_map_03", 617, 216, 99, 78)),
@@ -70,7 +75,9 @@ class IconError(Exception):
 
 
 class Icons:
-    """Pictures by (sheet, left, top, width, height), decoded on a background thread."""
+    """Pictures by (sheet, left, top, width, height), decoded on a background thread.
+
+    A colour (red, green, blue) may follow; it tints the white parts."""
 
     def __init__(self, game_dir, log):
         self.folder, self.log = os.path.join(game_dir, "0012"), log
@@ -121,6 +128,10 @@ class Icons:
 
     def sprite(self, picture):
         if picture not in self.sprites:
+            if len(picture) == 6:
+                self.sprites[picture] = Sprite([[(*(v * t // 255 for v, t in zip(p, picture[5])), p[3]) for p in row]
+                                                for row in self.sprite(picture[:5]).rows])
+                return self.sprites[picture]
             sheet, x, y, w, h = picture
             if picture == GAUGE:
                 self.sprites[picture] = self._gauge()
@@ -248,6 +259,11 @@ def _crop(blocks, width, x0, y0, x1, y1):
                 if 0 <= x < x1 - x0 and 0 <= y < y1 - y0:
                     rows[y][x] = (*colours[bits >> 2 * k & 3], alpha[alpha_bits >> 3 * k & 7])
     return rows
+
+
+def is_animal(picture):
+    sheet, x, y, w, h = picture
+    return w <= 70 and any(math.dist((x + w / 2, y + h / 2), q) < 14 for q in ANIMALS.get(sheet, ()))
 
 
 class Sprite:

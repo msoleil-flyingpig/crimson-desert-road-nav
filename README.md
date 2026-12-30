@@ -25,7 +25,7 @@ route to the red X you place on the world map.
   line: open ground, where you have to find your own way
 - The game's own icons for the red X, shops, workshops, camp fires, animals, villagers
   and so on, up to about 100 units away, read from your installation while it runs
-- Horses as a white head on brown, at every zoom.
+- Horses in orange, at every zoom; pets and other animals in green
 - Enemies as red diamonds. A blue ring marks companions and a gold ring people with a
   quest sign; both go by the name of the icon sheet and are not confirmed in play yet
 - Zoom from 30 units, like the game's own minimap, to 2000. It widens by itself when you

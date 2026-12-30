@@ -169,7 +169,7 @@ a.show({**crowd, "icons": [who(20, 0x66), who(21, 0x1c6, quest, 1), who(-40, 5, 
 assert len(rings(u.TASK)) == 1 and len(rings(u.FRIEND)) == 1 and len(a.map.c.find_all()) - len(rings(u.TASK)) > 3
 gold = [i for i in a.map.c.find_all() if a.map.c.type(i) == "oval" and a.map.c.itemcget(i, "fill") == u.TASK]; assert len(gold) == 1      # the sign's stand-in while it loads
 a.show({**crowd, "icons": mixed}, 71.6); a.show_people.set(False); a.show(crowd, 72); assert not dots() and not foes(); a.show_people.set(True); a.show(turned, 73); assert not dots()
-saddle = lambda: [i for i in a.map.c.find_all() if a.map.c.type(i) == "oval" and a.map.c.itemcget(i, "fill") == u.SADDLE]
+saddle = lambda: [i for i in a.map.c.find_all() if a.map.c.type(i) == "oval" and a.map.c.itemcget(i, "fill") == "#ff9e40"]
 a.show({**crowd, "icons": [who(20, 0x2C), who(20, 0x18), who(20, 0xAD)]}, 73.5); assert dots()[0] < saddle()[0] < foes()[0], "horse above people, below enemies"
 a.map.zoom = 8; a.map.view = None; a.map.last = None; a.show({**crowd, "icons": mixed + [who(20, 0x2C)]}, 73.8); assert len(saddle()) == 1 and not dots()
 a.map.view = None; a.map.last = None; a.show({**crowd, "icons": mixed}, 74); assert not dots() and len(foes()) == 1; a.show(turned, 75)       # far out: enemies only
@@ -193,6 +193,10 @@ if len(sys.argv) > 3:                            # the game's own pictures repla
     assert kinds.count("image") == 6 and (u.gameicons.PLAYER, 30, 60) in a.map.images and (u.gameicons.RED_X, 30, 0) in a.map.images
     settle({**turned, "facing": 130.}, 67); assert (u.gameicons.PLAYER, 30, 88) in a.map.images or (u.gameicons.PLAYER, 30, 92) in a.map.images
     settle({**turned, "icons": [who(20, 0x7e, ("cd_icon_map_04", 259, 263, 54, 54)), who(-20, 0x1c6, shop, 1)]}, 67.5); assert [a.map.c.type(i) for i in a.map.c.find_all()].count("image") == 8
+    horse, cat = ("cd_icon_map_00", 827, 109, 52, 52), ("cd_icon_map_04", 259, 263, 54, 54)
+    settle({**turned, "icons": [who(20, 0x2C, horse), who(-20, 0x7e, cat)]}, 67.52)
+    assert ((*horse, u.SADDLE), 22, 0) in a.map.images and ((*cat, u.FUR), 22, 0) in a.map.images
+    assert not u.gameicons.is_animal(horse) and not u.gameicons.is_animal(shop)
     images = lambda: sum(a.map.c.type(i) == "image" for i in a.map.c.find_all())
     hot = {**turned, "temperature": (-21.8, -40., ("cd_icon_map_00", 205, 483, 100, 100))}
     settle(hot, 67.55); settle(hot, 67.6)        # the pointers are asked for once the arc is there
