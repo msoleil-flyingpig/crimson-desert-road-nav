@@ -5,6 +5,9 @@
 这是玩家自制的非官方工具：在屏幕上多显示一个小地图，画出真实道路和到红色 X 的路线。
 它只读取游戏数据，不修改游戏和存档。
 
+> **不支持更新的游戏版本，包括 2026 年 12 月 Steam 上的 2.07 版。** 遇到这些版本，工具会拒绝连接。
+> 下载前请先确认你的游戏版本。
+
 ## 一、第一次使用
 
 1. 下载 [CrimsonDesertNav.zip](https://github.com/msoleil-flyingpig/crimson-desert-road-nav/raw/download/CrimsonDesertNav.zip)，

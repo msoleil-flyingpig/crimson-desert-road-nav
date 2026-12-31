@@ -10,6 +10,8 @@ route to the red X you place on the world map.
 > official/endorsed content. Free, for personal and non-commercial use.
 > **It works with game version 1.14.00 (exe 1.0.0.2079) only.** It checks the
 > version and refuses to connect to any other build.
+> **The newer 2.07 versions, current on Steam in December 2026, are not supported.**
+> Check your game version before you download.
 
 ## What it does
 

@@ -5,6 +5,9 @@
 This is an unofficial fan tool. It adds a second minimap that draws the real roads and a
 route to your red X. It only reads the game's data and never changes the game or your save.
 
+> **Newer game versions, including 2.07 (current on Steam in December 2026), are not
+> supported.** The tool refuses to connect to them. Check your game version before you download.
+
 ## 1. First start
 
 1. Download [CrimsonDesertNav.zip](https://github.com/msoleil-flyingpig/crimson-desert-road-nav/raw/download/CrimsonDesertNav.zip)
