@@ -3,6 +3,8 @@
 A small minimap for single-player Crimson Desert that draws the real roads and a
 route to the red X you place on the world map.
 
+**User guide:** [English](GUIDE.md) · [简体中文](GUIDE.zh-CN.md)
+
 > Unofficial fan tool, not affiliated with or endorsed by Pearl Abyss. This is unofficial
 > content which contains copyrighted materials and IP from Pearl Abyss, and is not
 > official/endorsed content. Free, for personal and non-commercial use.
